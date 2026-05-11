@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0a0e1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>IPL Auction</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#0a0e1a;color:#e8eaf6;min-height:100vh;margin:0;padding:0;}
+  .screen{display:none;min-height:100vh;padding:20px}
+  .screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .card{background:#131929;border:1px solid #1e2d4a;border-radius:16px;padding:28px;width:100%;max-width:420px}
+  h1{font-size:28px;font-weight:700;color:#60a5fa;margin-bottom:6px;text-align:center}
+  h2{font-size:20px;font-weight:600;color:#93c5fd;margin-bottom:16px;text-align:center}
+  .subtitle{color:#64748b;font-size:13px;text-align:center;margin-bottom:24px}
+  input{width:100%;padding:12px 16px;background:#0d1525;border:1px solid #1e3a5f;border-radius:10px;color:#e8eaf6;font-size:15px;outline:none;margin-bottom:14px}
+  input:focus{border-color:#3b82f6}
+  input::placeholder{color:#334155}
+  button{width:100%;padding:16px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+  .btn-primary{background:#2563eb;color:#fff;margin-bottom:10px}
+  .btn-primary:hover{background:#1d4ed8}
+  .btn-secondary{background:#1e2d4a;color:#93c5fd;border:1px solid #2d4a7a}
+  .btn-secondary:hover{background:#253759}
+  .btn-success{background:#16a34a;color:#fff}
+  .btn-success:hover{background:#15803d}
+  .btn-danger{background:#dc2626;color:#fff}
+  .btn-amber{background:#d97706;color:#fff}
+  .btn-amber:hover{background:#b45309}
+  .room-code{font-size:40px;font-weight:800;letter-spacing:12px;color:#fbbf24;text-align:center;background:#1a1200;border:2px dashed #854d0e;border-radius:12px;padding:18px;margin:16px 0}
+  .info-row{display:flex;justify-content:space-between;font-size:13px;color:#64748b;margin-bottom:6px}
+  .info-row span{color:#94a3b8}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+  .badge-blue{background:#1e3a5f;color:#60a5fa}
+  .badge-amber{background:#451a03;color:#fbbf24}
+  #lobby-screen{background:#0a0e1a}
+  .player-list{margin:16px 0}
+  .player-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0d1525;border-radius:8px;margin-bottom:8px;border:1px solid #1e2d4a}
+  .ready-dot{width:10px;height:10px;border-radius:50%;background:#16a34a}
+  .wait-dot{width:10px;height:10px;border-radius:50%;background:#d97706}
+  #game-screen{background:#060b16;padding:10px;align-items:stretch;justify-content:flex-start}
+  .game-main{display:flex;gap:10px;flex:1;min-height:calc(100vh - 120px)}
+  .sidebar{width:220px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+  .main-area{flex:1;display:flex;flex-direction:column;gap:8px}
+  .team-card{background:#0d1525;border:1px solid #1e2d4a;border-radius:10px;padding:12px;cursor:pointer;transition:border-color .15s}
+  .team-card:hover{border-color:#3b82f6}
+  .team-card.active{border-color:#fbbf24;background:#13110a}
+  .team-name{font-size:14px;font-weight:600;margin-bottom:4px}
+  .team-budget{font-size:12px;color:#64748b}
+  .team-budget span{color:#4ade80;font-weight:600}
+  .bid-panel{background:#0d1525;border:1px solid #1e2d4a;border-radius:10px;padding:16px}
+  .bid-title{font-size:13px;color:#64748b;margin-bottom:8px;font-weight:700;letter-spacing:1px}
+  .player-name-big{font-size:24px;font-weight:700;color:#fbbf24;margin-bottom:4px}
+  .current-bid{font-size:36px;font-weight:800;color:#4ade80}
+  .bid-unit{font-size:14px;color:#64748b;margin-left:4px}
+  .timer-bar{height:6px;background:#1e2d4a;border-radius:3px;margin:12px 0;overflow:hidden}
+  .timer-fill{height:100%;background:#3b82f6;border-radius:3px}
+  .timer-fill.urgent{background:#ef4444}
+  .bid-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+  .bid-btn{padding:14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:all .1s}
+  .bid-btn:active{transform:scale(.96)}
+  .bid-btn:disabled{opacity:.4;cursor:not-allowed}
+  .bid-add{background:#1d4ed8;color:#fff}
+  .bid-skip{background:#1e2d4a;color:#94a3b8}
+  .bid-add2{background:#7c3aed;color:#fff}
+  .sold-badge{display:inline-block;background:#14532d;color:#4ade80;font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px}
+  .unsold-badge{display:inline-block;background:#450a0a;color:#f87171;font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px}
+  .top-bar{background:#0d1525;border:1px solid #1e2d4a;border-radius:10px;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .p-chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;background:#1e2d4a;color:#93c5fd;border:1px solid #2d4a7a}
+  .p-chip.you{background:#1e3a5f;color:#60a5fa;border-color:#3b82f6}
+  .enter-player-area{display:flex;gap:8px}
+  .enter-player-area input{margin-bottom:0;flex:1}
+  .enter-player-area button{width:auto;padding:12px 20px;margin-bottom:0}
+  .bid-log{background:#060b16;border:1px solid #1e2d4a;border-radius:8px;padding:8px 12px;max-height:120px;overflow-y:auto;font-size:12px}
+  .log-item{padding:3px 0;border-bottom:1px solid #0d1525;color:#64748b}
+  .player-table{background:#0d1525;border:1px solid #1e2d4a;border-radius:8px;padding:10px;margin-bottom:8px}
+  .player-table h4{font-size:12px;color:#60a5fa;margin-bottom:8px;font-weight:600}
+  .pt-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #0d1525;font-size:12px}
+  .pt-row:last-child{border-bottom:none}
+  .waiting-msg{text-align:center;color:#475569;font-size:14px;padding:30px}
+  .pulse{animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+  @media(max-width:768px){
+    .game-main{flex-direction:column;height:auto}
+    .sidebar{width:100%;flex-direction:row;overflow-x:auto}
+    .team-card{min-width:150px;flex-shrink:0}
+    #all-tables-panel{width:100%;overflow-x:auto;display:flex;gap:10px}
+    .player-table{min-width:220px}
+    .bid-controls{grid-template-columns:1fr}
+    .bid-btn{padding:16px;font-size:16px}
+    .room-code{font-size:28px;letter-spacing:6px}
+    .card{padding:18px}
+  }
+</style>
+
+<!-- Firebase v8 SDKs -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+</head>
+<body>
+
+<!-- SCREEN 1: Welcome -->
+<div id="welcome-screen" class="screen active">
+  <div style="text-align:center;margin-bottom:24px">
+    <div style="font-size:48px;margin-bottom:8px">🏏</div>
+    <h1>IPL Auction Live</h1>
+    <p class="subtitle">Real-time team bidding game</p>
+  </div>
+  <div class="card">
+    <input id="player-name-input" type="text" placeholder="Enter your name" maxlength="20"/>
+    <button class="btn-primary" onclick="goToRoleSelect()">Continue →</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: Role Select -->
+<div id="role-screen" class="screen">
+  <div style="text-align:center;margin-bottom:24px">
+    <div style="font-size:40px;margin-bottom:8px">🏟️</div>
+    <h1>Welcome, <span id="display-name-role"></span></h1>
+    <p class="subtitle">How do you want to join?</p>
+  </div>
+  <div class="card">
+    <button class="btn-primary" onclick="showCreateRoom()">🎯 Create Room <small style="font-weight:400;opacity:.8">(Host / Player 1)</small></button>
+    <button class="btn-secondary" onclick="showJoinRoom()">🚪 Join Room</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: Create Room -->
+<div id="create-screen" class="screen">
+  <div class="card" style="max-width:460px">
+    <h2>🎯 Create Auction Room</h2>
+    <div id="create-step-1">
+      <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px">Number of Players (including you)</label>
+      <input id="num-players" type="number" min="2" max="8" placeholder="e.g. 4"/>
+      <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px">Number of Slots (players per team)</label>
+      <input id="num-slots" type="number" min="1" max="25" placeholder="e.g. 11"/>
+      <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px;margin-top:4px">Total Budget per Team (₹ Crore)</label>
+      <input id="total-budget" type="number" min="1" placeholder="e.g. 100"/>
+      <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px;margin-top:4px">Your Team Name</label>
+      <input id="host-team" type="text" placeholder="e.g. CSK" maxlength="20"/>
+      <button class="btn-primary" onclick="createRoom()" style="margin-top:6px">Generate Room Code →</button>
+    </div>
+    <div id="create-step-2" style="display:none">
+      <p style="color:#64748b;font-size:13px;margin-bottom:8px;text-align:center">Share this code with other players</p>
+      <div class="room-code" id="room-code-display">----</div>
+      <div style="margin:16px 0">
+        <div class="info-row"><span>Total Players:</span><span id="show-players"></span></div>
+        <div class="info-row"><span>Slots per Team:</span><span id="show-slots"></span></div>
+        <div class="info-row"><span>Budget:</span><span id="show-budget"></span></div>
+        <div class="info-row"><span>Your Team:</span><span id="show-team"></span></div>
+      </div>
+      <button class="btn-success" onclick="goToLobby()">Go to Lobby →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: Join Room -->
+<div id="join-screen" class="screen">
+  <div class="card">
+    <h2>🚪 Join Room</h2>
+    <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px">Room Code</label>
+    <input id="join-code-input" type="text" placeholder="4-digit code" maxlength="4" style="letter-spacing:8px;font-size:20px;text-align:center"/>
+    <label style="font-size:13px;color:#64748b;display:block;margin-bottom:6px">Your Team Name</label>
+    <input id="join-team-input" type="text" placeholder="e.g. RCB" maxlength="20"/>
+    <button class="btn-primary" onclick="joinRoom()">Join Room →</button>
+    <button class="btn-secondary" onclick="showScreen('role-screen')">← Back</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: Lobby -->
+<div id="lobby-screen" class="screen">
+  <div class="card" style="max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2 style="margin-bottom:0">Lobby</h2>
+      <span class="badge badge-amber">Room: <strong id="lobby-code"></strong></span>
+    </div>
+    <div id="lobby-players" class="player-list"></div>
+    <div id="lobby-actions" style="margin-top:16px"></div>
+    <p id="lobby-status" style="text-align:center;color:#64748b;font-size:13px;margin-top:10px"></p>
+  </div>
+</div>
+
+<!-- SCREEN 6: Game -->
+<div id="game-screen" class="screen" style="display:none;flex-direction:column">
+  <div class="top-bar" id="top-player-chips" style="margin-bottom:8px"></div>
+  <div class="game-main">
+
+    <!-- LEFT: team budget sidebar -->
+    <div class="sidebar" id="sidebar-teams"></div>
+
+    <!-- CENTER: bidding area -->
+    <div class="main-area">
+      <div id="host-enter-area" style="display:none">
+        <div class="enter-player-area">
+          <input id="bid-player-input" type="text" placeholder="Enter cricket player name to start bidding..."/>
+          <button class="btn-amber" onclick="startBidding()">Start Bid</button>
+        </div>
+      </div>
+
+      <div class="bid-panel">
+        <!-- Idle state -->
+        <div id="bid-idle" class="waiting-msg">
+          <div style="font-size:32px;margin-bottom:8px">⏳</div>
+          <p class="pulse">Waiting for host to start a bid...</p>
+        </div>
+
+        <!-- Active bidding -->
+        <div id="bid-active" style="display:none">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <div>
+              <div class="bid-title">🔴 LIVE BIDDING</div>
+              <div class="player-name-big" id="bid-player-name">—</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:12px;color:#64748b">Highest Bidder</div>
+              <div style="font-size:16px;font-weight:700;color:#93c5fd" id="bid-leader-name">—</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:4px">
+            <div class="current-bid" id="current-bid-display">1</div>
+            <div class="bid-unit">Cr</div>
+          </div>
+          <div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;margin-bottom:8px">
+            <span>Time remaining</span><span id="timer-text">10s</span>
+          </div>
+          <div class="bid-controls">
+            <button class="bid-btn bid-add" id="btn-plus1" onclick="placeBid(1)">+1 Cr</button>
+            <button class="bid-btn bid-add2" id="btn-plus2" onclick="placeBid(2)">+2 Cr</button>
+            <button class="bid-btn bid-skip" id="btn-skip" onclick="skipBid()">⏭ Skip</button>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div id="bid-result" style="display:none;text-align:center;padding:20px">
+          <div style="font-size:18px;margin-bottom:8px" id="result-player-label"></div>
+          <div style="font-size:28px;font-weight:700;margin-bottom:4px" id="result-winner-label"></div>
+          <div style="font-size:14px;color:#64748b;margin-bottom:16px" id="result-amount-label"></div>
+          <button class="btn-primary" id="next-bid-btn" onclick="clearResult()" style="display:none;width:auto;padding:10px 28px">Next Player →</button>
+        </div>
+      </div>
+
+      <!-- Bid log -->
+      <div class="bid-log" id="bid-log">
+        <div style="color:#475569;font-size:12px;text-align:center">Bid activity will appear here</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: squad tables -->
+    <div class="sidebar" id="all-tables-panel" style="width:240px"></div>
+  </div>
+</div>
+
+<script>
+// ─── Firebase Init ────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyBf60L1FonSVimksZXtozvP1KUOmSfqMsw",
+  authDomain: "ipl-auction-game-be1a1.firebaseapp.com",
+  databaseURL: "https://ipl-auction-game-be1a1-default-rtdb.firebaseio.com",
+  projectId: "ipl-auction-game-be1a1",
+  storageBucket: "ipl-auction-game-be1a1.firebasestorage.app",
+  messagingSenderId: "1068949288519",
+  appId: "1:1068949288519:web:b87e0c096fd09a174fe362"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+console.log("🔥 Firebase ready");
+
+// ─── State ────────────────────────────────────────────────────────
+let myName       = '';
+let myTeam       = '';
+let myRole       = 'player';   // 'host' | 'player'
+let roomCode     = '';
+let roomRef      = null;       // Firebase ref for live listener
+let roomData     = null;
+let selectedTeamView = null;
+let bidTimerInterval = null;
+let localTimeLeft    = 10;
+let hasSkipped       = false;
+
+// ─── Screen helper ────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = 'none';
+  });
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  setTimeout(() => el.classList.add('active'), 10);
+}
+
+// ─── Welcome ──────────────────────────────────────────────────────
+function goToRoleSelect() {
+  const n = document.getElementById('player-name-input').value.trim();
+  if (!n) { alert('Please enter your name'); return; }
+  myName = n;
+  document.getElementById('display-name-role').textContent = n;
+  showScreen('role-screen');
+}
+function showCreateRoom() { myRole = 'host';   showScreen('create-screen'); }
+function showJoinRoom()   { myRole = 'player'; showScreen('join-screen');   }
+
+// ─── Helpers: Firebase arrays ─────────────────────────────────────
+// Firebase turns JS arrays into objects keyed "0","1",... 
+// We store players as an object keyed by name, and bidLog as object keyed by timestamp.
+function playersObjToArr(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) return obj;           // already array (fresh write)
+  return Object.values(obj);
+}
+function bidLogObjToArr(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) return obj;
+  return Object.values(obj).sort((a,b) => (b.time||0) - (a.time||0));
+}
+
+// ─── Save / Load ──────────────────────────────────────────────────
+function roomRef_(code) { return db.ref('rooms/' + code); }
+
+function saveRoom(rd) {
+  // Convert players array → keyed object to survive Firebase round-trip
+  const toSave = Object.assign({}, rd);
+  const playersObj = {};
+  (rd.players || []).forEach(p => { playersObj[p.name] = p; });
+  toSave.players = playersObj;
+  return roomRef_(rd.code).set(toSave);
+}
+
+async function loadRoom(code) {
+  const snap = await roomRef_(code).once('value');
+  if (!snap.exists()) return null;
+  const val = snap.val();
+  val.players = playersObjToArr(val.players);
+  val.bidLog  = bidLogObjToArr(val.bidLog);
+  return val;
+}
+
+// ─── Create Room ──────────────────────────────────────────────────
+async function createRoom() {
+  const np     = parseInt(document.getElementById('num-players').value);
+  const ns     = parseInt(document.getElementById('num-slots').value);
+  const budget = parseInt(document.getElementById('total-budget').value);
+  const team   = document.getElementById('host-team').value.trim();
+  if (!np || !ns || !budget || !team) { alert('Fill all fields'); return; }
+
+  roomCode = String(Math.floor(1000 + Math.random() * 9000));
+  myTeam   = team;
+
+  const rd = {
+    code: roomCode, numPlayers: np, numSlots: ns, budget,
+    status: 'lobby', currentBid: null, bidLog: {},
+    players: [{ name: myName, team, role: 'host', ready: false, spent: 0, remaining: budget, acquired: [] }]
+  };
+
+  await saveRoom(rd);
+  roomData = rd;
+
+  document.getElementById('room-code-display').textContent = roomCode;
+  document.getElementById('show-players').textContent = np;
+  document.getElementById('show-slots').textContent   = ns;
+  document.getElementById('show-budget').textContent  = '₹' + budget + ' Cr';
+  document.getElementById('show-team').textContent    = team;
+  document.getElementById('create-step-1').style.display = 'none';
+  document.getElementById('create-step-2').style.display = 'block';
+}
+
+function goToLobby() {
+  showScreen('lobby-screen');
+  attachLobbyListener();
+}
+
+// ─── Join Room ────────────────────────────────────────────────────
+async function joinRoom() {
+  const code = document.getElementById('join-code-input').value.trim();
+  const team = document.getElementById('join-team-input').value.trim();
+  if (!code || !team) { alert('Fill all fields'); return; }
+
+  myTeam   = team;
+  roomCode = code;
+
+  const rd = await loadRoom(code);
+  if (!rd) { alert('Room not found! Check the code.'); return; }
+
+  // Add this player if not already there
+  const exists = rd.players.find(p => p.name === myName);
+  if (!exists) {
+    rd.players.push({ name: myName, team, role: 'player', ready: false, spent: 0, remaining: rd.budget, acquired: [] });
+    await saveRoom(rd);
+  }
+
+  roomData = rd;
+  showScreen('lobby-screen');
+  attachLobbyListener();
+}
+
+// ─── Lobby: live listener ─────────────────────────────────────────
+function attachLobbyListener() {
+  detachListener();
+  document.getElementById('lobby-code').textContent = roomCode;
+
+  roomRef = roomRef_(roomCode);
+  roomRef.on('value', snap => {
+    if (!snap.exists()) return;
+    const val = snap.val();
+    val.players = playersObjToArr(val.players);
+    val.bidLog  = bidLogObjToArr(val.bidLog);
+    roomData = val;
+
+    if (val.status === 'playing') {
+      detachListener();
+      startGame();
+      return;
+    }
+    renderLobby();
+  });
+}
+
+function detachListener() {
+  if (roomRef) { roomRef.off(); roomRef = null; }
+}
+
+function renderLobby() {
+  if (!roomData) return;
+  const container = document.getElementById('lobby-players');
+  container.innerHTML = '';
+  roomData.players.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'player-item';
+    div.innerHTML = `
+      <div>
+        <strong>${p.name}</strong>
+        <span class="badge badge-blue" style="margin-left:6px">${p.team}</span>
+        ${p.role === 'host' ? '<span class="badge badge-amber" style="margin-left:6px">Host</span>' : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:12px;color:#64748b">${p.ready ? 'Ready' : 'Waiting'}</span>
+        <div class="${p.ready ? 'ready-dot' : 'wait-dot'}"></div>
+      </div>`;
+    container.appendChild(div);
+  });
+
+  const actions = document.getElementById('lobby-actions');
+  const me = roomData.players.find(p => p.name === myName);
+  if (!me) return;
+
+  if (myRole === 'host') {
+    const nonHost  = roomData.players.filter(p => p.role !== 'host');
+    const allReady = nonHost.length > 0 && nonHost.every(p => p.ready);
+    const waiting  = nonHost.filter(p => !p.ready).length;
+    const canStart = allReady && roomData.players.length >= 2;
+    actions.innerHTML = `
+      <button class="btn-success" onclick="hostStartGame()"
+        ${!canStart ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''}>
+        ▶ Start Game${waiting > 0 ? ` (${waiting} not ready)` : ''}
+      </button>`;
+    document.getElementById('lobby-status').textContent =
+      `Room Code: ${roomCode} • ${roomData.players.length}/${roomData.numPlayers} players joined`;
+  } else {
+    actions.innerHTML = me.ready
+      ? `<div style="text-align:center;padding:12px;color:#4ade80;font-size:14px">✓ You're ready! Waiting for host...</div>`
+      : `<button class="btn-success" onclick="markReady()">✓ I'm Ready</button>`;
+    document.getElementById('lobby-status').textContent = 'Waiting for host to start the auction...';
+  }
+}
+
+async function markReady() {
+  // Use Firebase transaction-safe update
+  await roomRef_(roomCode).child('players/' + myName + '/ready').set(true);
+}
+
+async function hostStartGame() {
+  await roomRef_(roomCode).child('status').set('playing');
+}
+
+// ─── Game Start ───────────────────────────────────────────────────
+function startGame() {
+  showScreen('game-screen');
+
+  // Show host controls
+  if (myRole === 'host') {
+    document.getElementById('host-enter-area').style.display = 'block';
+    document.getElementById('next-bid-btn').style.display   = 'inline-block';
+  } else {
+    document.getElementById('next-bid-btn').style.display = 'none';
+  }
+
+  selectedTeamView = null; // show all tables
+  attachGameListener();
+}
+
+// ─── Game: live listener ──────────────────────────────────────────
+function attachGameListener() {
+  detachListener();
+  roomRef = roomRef_(roomCode);
+  roomRef.on('value', snap => {
+    if (!snap.exists()) return;
+    const val = snap.val();
+    val.players = playersObjToArr(val.players);
+    val.bidLog  = bidLogObjToArr(val.bidLog);
+
+    const prevBid    = roomData ? roomData.currentBid : null;
+    const newBid     = val.currentBid;
+    roomData = val;
+
+    // If bid just became active (new player or reset after skip/new bid), restart local timer
+    if (newBid && newBid.status === 'active') {
+      const wasActive   = prevBid && prevBid.status === 'active';
+      const amtChanged  = prevBid && prevBid.currentAmount !== newBid.currentAmount;
+      const freshBid    = !wasActive;
+      if (freshBid || amtChanged) {
+        hasSkipped    = false;
+        localTimeLeft = newBid.timeLeft !== undefined ? newBid.timeLeft : 10;
+        startLocalTimer();
+      }
+    } else {
+      clearInterval(bidTimerInterval);
+    }
+
+    renderGameUI();
+  });
+}
+
+// ─── Render Game UI ───────────────────────────────────────────────
+function renderGameUI() {
+  if (!roomData) return;
+  renderTopChips();
+  renderSidebar();
+  renderAllTables();
+  renderBidPanel();
+  renderBidLog();
+}
+
+function renderTopChips() {
+  const chips = document.getElementById('top-player-chips');
+  chips.innerHTML = '<span style="font-size:12px;color:#64748b;margin-right:8px">Players:</span>' +
+    roomData.players.map((p, i) =>
+      `<span class="p-chip${p.name === myName ? ' you' : ''}" title="${p.team}">P${i+1}: ${p.name}</span>`
+    ).join('');
+}
+
+function renderSidebar() {
+  const sb = document.getElementById('sidebar-teams');
+  sb.innerHTML = '<div style="font-size:11px;color:#475569;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px">Teams</div>';
+  roomData.players.forEach(p => {
+    const card = document.createElement('div');
+    const isActive = selectedTeamView === p.name || selectedTeamView === null;
+    card.className = 'team-card' + (selectedTeamView === p.name ? ' active' : '');
+    card.onclick = () => { selectedTeamView = (selectedTeamView === p.name ? null : p.name); renderAllTables(); renderSidebar(); };
+    const pct = Math.round((p.remaining / roomData.budget) * 100);
+    const col = pct > 50 ? '#16a34a' : pct > 25 ? '#d97706' : '#dc2626';
+    const acq = Array.isArray(p.acquired) ? p.acquired : Object.values(p.acquired || {});
+    card.innerHTML = `
+      <div class="team-name">${p.team} <span style="font-size:11px;color:#64748b">(${p.name})</span></div>
+      <div class="team-budget">Budget: <span>₹${p.remaining}Cr</span></div>
+      <div style="height:3px;background:#1e2d4a;border-radius:2px;margin-top:6px">
+        <div style="height:100%;width:${pct}%;background:${col};border-radius:2px"></div>
+      </div>
+      <div style="margin-top:6px;font-size:11px;color:#475569">${acq.length}/${roomData.numSlots} slots</div>`;
+    sb.appendChild(card);
+  });
+}
+
+function renderAllTables() {
+  const panel = document.getElementById('all-tables-panel');
+  panel.innerHTML = '<div style="font-size:11px;color:#475569;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px">Squads</div>';
+  const target = selectedTeamView
+    ? roomData.players.filter(p => p.name === selectedTeamView)
+    : (myRole === 'host' ? roomData.players : roomData.players.filter(p => p.name === myName));
+  target.forEach(p => {
+    const acq = Array.isArray(p.acquired) ? p.acquired : Object.values(p.acquired || {});
+    const rows = acq.length > 0
+      ? acq.map(a => `<div class="pt-row"><span>${a.playerName}</span><span style="color:#4ade80">₹${a.price}Cr</span></div>`).join('')
+      : '<div style="color:#475569;font-size:11px;padding:4px 0">No players yet</div>';
+    const div = document.createElement('div');
+    div.className = 'player-table';
+    div.innerHTML = `<h4>${p.team} <span style="color:#64748b;font-weight:400">(₹${p.remaining}Cr left)</span></h4>${rows}`;
+    panel.appendChild(div);
+  });
+}
+
+function renderBidPanel() {
+  const bid = roomData.currentBid;
+
+  // ── No active bid ──
+  if (!bid) {
+    document.getElementById('bid-idle').style.display   = 'block';
+    document.getElementById('bid-active').style.display = 'none';
+    document.getElementById('bid-result').style.display = 'none';
+    return;
+  }
+
+  // ── Result ──
+  if (bid.status === 'sold' || bid.status === 'unsold') {
+    document.getElementById('bid-idle').style.display   = 'none';
+    document.getElementById('bid-active').style.display = 'none';
+    document.getElementById('bid-result').style.display = 'block';
+    document.getElementById('result-player-label').innerHTML =
+      `<strong style="color:#fbbf24">${bid.playerName}</strong>`;
+    if (bid.status === 'sold') {
+      document.getElementById('result-winner-label').innerHTML =
+        `<span class="sold-badge">SOLD</span> <span style="margin-left:8px">${bid.leadingPlayer}</span>`;
+      document.getElementById('result-amount-label').textContent =
+        `₹${bid.currentAmount} Crore → ${bid.leadingTeam}`;
+    } else {
+      document.getElementById('result-winner-label').innerHTML = `<span class="unsold-badge">UNSOLD</span>`;
+      document.getElementById('result-amount-label').textContent = 'No bids placed';
+    }
+    return;
+  }
+
+  // ── Active ──
+  if (bid.status === 'active') {
+    document.getElementById('bid-idle').style.display   = 'none';
+    document.getElementById('bid-result').style.display = 'none';
+    document.getElementById('bid-active').style.display = 'block';
+
+    document.getElementById('bid-player-name').textContent  = bid.playerName;
+    document.getElementById('current-bid-display').textContent = bid.currentAmount;
+    document.getElementById('bid-leader-name').textContent   =
+      bid.leadingPlayer ? `${bid.leadingPlayer} (${bid.leadingTeam})` : '—';
+
+    // Disable buttons if player has skipped or is leading
+    const skipped = Array.isArray(bid.skipped) ? bid.skipped : Object.values(bid.skipped || {});
+    const iLeading = bid.leadingPlayer === myName;
+    const iSkipped = skipped.includes(myName);
+    const me = roomData.players.find(p => p.name === myName);
+    const cantBid = iLeading || iSkipped;
+    document.getElementById('btn-plus1').disabled = cantBid || (me && me.remaining < bid.currentAmount + 1);
+    document.getElementById('btn-plus2').disabled = cantBid || (me && me.remaining < bid.currentAmount + 2);
+    document.getElementById('btn-skip').disabled  = iSkipped || iLeading;
+  }
+}
+
+function renderBidLog() {
+  const log = document.getElementById('bid-log');
+  const entries = Array.isArray(roomData.bidLog)
+    ? roomData.bidLog
+    : Object.values(roomData.bidLog || {}).sort((a,b) => (b.time||0)-(a.time||0));
+  if (!entries.length) return;
+  log.innerHTML = entries.slice(0, 25)
+    .map(l => `<div class="log-item"><span>${l.text}</span></div>`)
+    .join('');
+}
+
+// ─── Local countdown timer (visual only) ─────────────────────────
+function startLocalTimer() {
+  clearInterval(bidTimerInterval);
+  bidTimerInterval = setInterval(async () => {
+    localTimeLeft = Math.max(0, localTimeLeft - 0.1);
+    const pct  = (localTimeLeft / 10) * 100;
+    const fill = document.getElementById('timer-fill');
+    const txt  = document.getElementById('timer-text');
+    if (fill) { fill.style.width = pct + '%'; fill.className = 'timer-fill' + (localTimeLeft < 4 ? ' urgent' : ''); }
+    if (txt)  txt.textContent = Math.ceil(localTimeLeft) + 's';
+    if (localTimeLeft <= 0) {
+      clearInterval(bidTimerInterval);
+      if (myRole === 'host') await resolveBid();   // only host resolves
+    }
+  }, 100);
+}
+
+// ─── Start Bidding (host) ─────────────────────────────────────────
+async function startBidding() {
+  const pname = document.getElementById('bid-player-input').value.trim();
+  if (!pname) { alert('Enter a cricket player name'); return; }
+
+  const bidData = {
+    playerName:    pname,
+    currentAmount: 1,
+    leadingPlayer: null,
+    leadingTeam:   null,
+    status:        'active',
+    timeLeft:      10,
+    skipped:       {}
+  };
+
+  // Write directly to Firebase — the listener will pick it up for all clients
+  await roomRef_(roomCode).child('currentBid').set(bidData);
+  document.getElementById('bid-player-input').value = '';
+}
+
+// ─── Place Bid ────────────────────────────────────────────────────
+async function placeBid(increment) {
+  if (!roomData.currentBid || roomData.currentBid.status !== 'active') return;
+  const me = roomData.players.find(p => p.name === myName);
+  const newAmt = roomData.currentBid.currentAmount + increment;
+  if (!me || me.remaining < newAmt) { alert('Not enough budget!'); return; }
+
+  const ts = Date.now();
+  await roomRef_(roomCode).update({
+    'currentBid/currentAmount': newAmt,
+    'currentBid/leadingPlayer': myName,
+    'currentBid/leadingTeam':   myTeam,
+    'currentBid/timeLeft':      10,
+    [`bidLog/${ts}`]:           { text: `${myName} (${myTeam}) bid ₹${newAmt} Cr`, time: ts }
+  });
+}
+
+// ─── Skip Bid ─────────────────────────────────────────────────────
+async function skipBid() {
+  if (!roomData.currentBid || roomData.currentBid.status !== 'active') return;
+  hasSkipped = true;
+
+  await roomRef_(roomCode).child(`currentBid/skipped/${myName}`).set(true);
+
+  // Check if everyone (except leader) has skipped
+  const bid     = roomData.currentBid;
+  const skipped = Object.keys((bid.skipped || {})).concat([myName]);
+  const nonLeader = roomData.players.filter(p => p.name !== bid.leadingPlayer);
+  const allSkipped = nonLeader.every(p => skipped.includes(p.name));
+  if (allSkipped && myRole === 'host') await resolveBid();
+}
+
+// ─── Resolve Bid (host only) ──────────────────────────────────────
+async function resolveBid() {
+  // Read freshest data before resolving
+  const snap = await roomRef_(roomCode).once('value');
+  const rd   = snap.val();
+  if (!rd || !rd.currentBid || rd.currentBid.status !== 'active') return;
+
+  const bid     = rd.currentBid;
+  const players = playersObjToArr(rd.players);
+  const ts      = Date.now();
+  const updates = {};
+
+  if (bid.leadingPlayer) {
+    const winner = players.find(p => p.name === bid.leadingPlayer);
+    if (winner) {
+      const newSpent     = (winner.spent || 0) + bid.currentAmount;
+      const newRemaining = rd.budget - newSpent;
+      const acq = Array.isArray(winner.acquired)
+        ? winner.acquired
+        : Object.values(winner.acquired || {});
+      acq.push({ playerName: bid.playerName, price: bid.currentAmount });
+
+      updates[`players/${winner.name}/spent`]     = newSpent;
+      updates[`players/${winner.name}/remaining`] = newRemaining;
+      updates[`players/${winner.name}/acquired`]  = acq;
+    }
+    updates['currentBid/status'] = 'sold';
+    updates[`bidLog/${ts}`] = {
+      text: `SOLD: ${bid.playerName} → ${bid.leadingTeam} for ₹${bid.currentAmount} Cr`,
+      time: ts
+    };
+  } else {
+    updates['currentBid/status'] = 'unsold';
+    updates[`bidLog/${ts}`] = { text: `UNSOLD: ${bid.playerName}`, time: ts };
+  }
+
+  await roomRef_(roomCode).update(updates);
+}
+
+// ─── Clear Result / Next Player (host) ───────────────────────────
+async function clearResult() {
+  if (myRole !== 'host') return;
+  await roomRef_(roomCode).child('currentBid').set(null);
+}
+</script>
+</body>
+</html>
